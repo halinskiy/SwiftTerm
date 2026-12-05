@@ -704,6 +704,14 @@ open class TerminalView: NSView, NSUserInterfaceValidations, TerminalDelegate {
         max(1, metalScaleFactorOverride ?? backingScaleFactor())
     }
 
+    /// The scale a frame is drawn at: the surface's own, which sizes its
+    /// drawable, so glyphs always fill the drawable they are drawn into,
+    /// whoever set the layer's scale last.
+    func metalFrameScaleFactor() -> CGFloat {
+        if useMetalRenderer, let scale = metalView?.renderContentsScale, scale > 0 { return max(1, scale) }
+        return metalRenderingScaleFactor()
+    }
+
     /// The value `usesMetalLayerSurface` starts at. `SWIFTTERM_METAL_LAYER=0`
     /// picks the `MTKView` surface at launch, the same way `--metal` picks the
     /// renderer at launch — an initial value, not the switch itself.
@@ -793,6 +801,9 @@ open class TerminalView: NSView, NSUserInterfaceValidations, TerminalDelegate {
             layerView.metalLayer.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
             layerView.metalLayer.isOpaque = backgroundOpacity >= 1.0
             layerView.renderContentsScale = metalRenderingScaleFactor()
+            layerView.preferredContentsScale = { [weak self] in
+                self?.metalScaleFactorOverride.map { max(1, $0) }
+            }
             return layerView
         }
         let mtkView = MTKView(frame: frame, device: device)

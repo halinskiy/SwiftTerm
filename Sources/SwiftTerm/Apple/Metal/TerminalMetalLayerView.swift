@@ -163,9 +163,16 @@ final class TerminalMetalLayerView: TerminalMetalLayerViewBase {
 
     override var isOpaque: Bool { metalLayer.isOpaque }
 
+    /// The scale the owning terminal draws at, when it is not the window's
+    /// (`metalScaleFactorOverride`). A change of backing properties must not
+    /// put the window's scale back under it: the glyphs would be rasterized
+    /// at one scale into a drawable sized at another, and come out larger
+    /// and cut off, or smaller.
+    var preferredContentsScale: (() -> CGFloat?)?
+
     override func viewDidChangeBackingProperties() {
         super.viewDidChangeBackingProperties()
-        if let scale = window?.backingScaleFactor {
+        if let scale = preferredContentsScale?() ?? window?.backingScaleFactor {
             renderContentsScale = scale
         } else {
             updateDrawableSize()

@@ -561,7 +561,7 @@ struct FrameViewState: Sendable {
         viewBounds = view.bounds
         viewFrameHeight = view.frame.height
 #if os(macOS)
-        renderingScale = view.metalRenderingScaleFactor()
+        renderingScale = view.metalFrameScaleFactor()
         fontSmoothing = view.fontSmoothing
         cursorHasFocus = !view.caretViewTracksFocus || view.hasFocus
 #else
