@@ -2091,8 +2091,14 @@ final class MetalTerminalRenderer {
                                                iconHeight: policyIconHeight)
                         let basePos = CGPoint(x: lineOrigin.x + (cellWidth * CGFloat(glyphColumn)) + intraCluster + fit.dx,
                                               y: lineOrigin.y + yOffset + ctPos.y + fit.dy)
-                        let pxX = basePos.x * scale + entry.bearing.x * fit.scaleX
-                        let pxY = basePos.y * scale + entry.bearing.y * fit.scaleY
+                        // Glyph bitmaps are rasterized on whole pixels. Placed at a
+                        // fraction of one, the sampler blends every texel across two
+                        // pixels and a one-pixel stroke (the breve of "й") comes out
+                        // at half its brightness. At an integer scale the cell grid
+                        // already falls on whole pixels; at the fractional scales set
+                        // through metalScaleFactorOverride it does not.
+                        let pxX = (basePos.x * scale).rounded() + entry.bearing.x * fit.scaleX
+                        let pxY = (basePos.y * scale).rounded() + entry.bearing.y * fit.scaleY
 
                         let x0 = pxX
                         let y0 = pxY
@@ -3549,8 +3555,9 @@ final class MetalTerminalRenderer {
                                            ? CTFontGetAscent(context.fonts.normal as CTFont) * scale : 0)
                 let basePos = CGPoint(x: lineOrigin.x + cellWidth * doublePosition * CGFloat(cursor.visualCol) + fit.dx * doublePosition,
                                       y: lineOrigin.y + yOffset + ctPos.y + fit.dy)
-                let pxX = basePos.x * scale + entry.bearing.x * fit.scaleX
-                let pxY = basePos.y * scale + entry.bearing.y * fit.scaleY
+                // On whole pixels, like the text glyphs above.
+                let pxX = (basePos.x * scale).rounded() + entry.bearing.x * fit.scaleX
+                let pxY = (basePos.y * scale).rounded() + entry.bearing.y * fit.scaleY
                 let x0 = Float(pxX)
                 let y0 = Float(pxY)
                 let x1 = x0 + Float(entry.size.width * fit.scaleX)
