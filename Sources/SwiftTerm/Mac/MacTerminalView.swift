@@ -486,6 +486,12 @@ open class TerminalView: NSView, NSUserInterfaceValidations, TerminalDelegate {
     var _lineSpacing: CGFloat = 1.0
     var terminal: Terminal!
 
+    /// Replaces the 24-bit colors a program asks for before the cells keep them (see `Terminal.trueColorMap`).
+    public var trueColorMap: ((UInt8, UInt8, UInt8) -> (UInt8, UInt8, UInt8)?)? {
+        get { terminal?.trueColorMap }
+        set { terminal?.trueColorMap = newValue }
+    }
+
     /// Marked (uncommitted) text from an input source (IME, dictation, etc.).
     private var markedTextStorage: NSAttributedString?
     private var markedSelectedRange: NSRange = NSRange(location: NSNotFound, length: 0)
