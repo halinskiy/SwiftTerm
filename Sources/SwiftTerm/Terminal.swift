@@ -572,6 +572,9 @@ open class Terminal {
     /// Controls whether primary pointer clicks are routed to an active OSC 133
     /// semantic prompt. Views use this when deciding whether a click should
     /// take precedence over local selection, links, or ordinary mouse reports.
+    /// Replaces a 24-bit color a program asks for (SGR 38;2 and 48;2) before the cell keeps it;
+    /// nil keeps the color. The host uses it to follow its own theme.
+    public var trueColorMap: ((UInt8, UInt8, UInt8) -> (UInt8, UInt8, UInt8)?)?
     public var semanticPromptClickBehavior: SemanticPromptClickBehavior = .enabled
 
     /// The click mode most recently advertised by the active buffer's OSC 133 shell.
@@ -6098,6 +6101,9 @@ open class Terminal {
             let usesColon = separator(after: i - 1) == 0x3a
             let parsed = parseExtendedColor(startIndex: i, usesColon: usesColon)
             i += max(parsed.1, 1)
+            if case .trueColor(let r, let g, let b)? = parsed.0, let map = trueColorMap, let m = map(r, g, b) {
+                return .trueColor(red: m.0, green: m.1, blue: m.2)
+            }
             return parsed.0
         }
         
