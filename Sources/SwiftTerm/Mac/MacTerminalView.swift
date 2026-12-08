@@ -486,6 +486,9 @@ open class TerminalView: NSView, NSUserInterfaceValidations, TerminalDelegate {
     var _lineSpacing: CGFloat = 1.0
     var terminal: Terminal!
 
+    /// The program is in the middle of a frame it asked to show whole (DECSET 2026): the buffer is half drawn.
+    public var synchronizedOutputActive: Bool { terminal?.synchronizedOutputActive ?? false }
+
     /// Replaces the 24-bit colors a program asks for before the cells keep them (see `Terminal.trueColorMap`).
     public var trueColorMap: ((UInt8, UInt8, UInt8) -> (UInt8, UInt8, UInt8)?)? {
         get { terminal?.trueColorMap }
