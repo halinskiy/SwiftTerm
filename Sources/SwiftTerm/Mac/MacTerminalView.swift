@@ -489,6 +489,27 @@ open class TerminalView: NSView, NSUserInterfaceValidations, TerminalDelegate {
     /// The program is in the middle of a frame it asked to show whole (DECSET 2026): the buffer is half drawn.
     public var synchronizedOutputActive: Bool { terminal?.synchronizedOutputActive ?? false }
 
+    /// The cells of a visible row (zero-based from the top of the viewport), each with its text and
+    /// attribute: a host that draws a row again in the program's own colours. A wide glyph's
+    /// continuation cell is skipped and an unwritten cell reads as a space.
+    public func visibleRowCells(_ row: Int) -> [(text: String, attribute: Attribute)] {
+        guard let terminal else { return [] }
+        return terminal.terminalLock.withLock {
+            let buffer = terminal.displayBuffer
+            let index = buffer.yDisp + row
+            guard row >= 0, row < terminal.rows, index >= 0, index < buffer.lines.count else { return [] }
+            let line = buffer.lines[index]
+            var out: [(text: String, attribute: Attribute)] = []
+            for col in 0..<min(terminal.cols, line.count) {
+                let cell = line[col]
+                if cell.width == 0 { continue }
+                let text = terminal.getText(for: cell)
+                out.append((text.isEmpty || text == "\u{0}" ? " " : text, cell.attribute))
+            }
+            return out
+        }
+    }
+
     /// Replaces the 24-bit colors a program asks for before the cells keep them (see `Terminal.trueColorMap`).
     public var trueColorMap: ((UInt8, UInt8, UInt8) -> (UInt8, UInt8, UInt8)?)? {
         get { terminal?.trueColorMap }
