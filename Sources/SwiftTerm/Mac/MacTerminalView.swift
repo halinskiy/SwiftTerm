@@ -510,6 +510,30 @@ open class TerminalView: NSView, NSUserInterfaceValidations, TerminalDelegate {
         }
     }
 
+    /// The cells the selection covers, as rows of the viewport and columns, the end not included: a host
+    /// that keeps a selection lit after the text under it changed. Nil without a selection.
+    public var selectedCells: [(row: Int, columns: Range<Int>)]? {
+        guard let terminal else { return nil }
+        return terminal.terminalLock.withLock {
+            guard selection.active else { return nil }
+            let top = terminal.displayBuffer.yDisp
+            return (0..<terminal.rows).compactMap { row in
+                selection.selectedColumnsRange(row: top + row, cols: terminal.cols).map { (row, $0) }
+            }
+        }
+    }
+
+    /// The link under a cell of the viewport, hyperlinks a program marked and addresses in plain text
+    /// alike, with every cell it covers (a long one goes over several rows).
+    public func linkCells(row: Int, col: Int) -> (link: String, cells: [(row: Int, columns: Range<Int>)])? {
+        guard let terminal else { return nil }
+        return terminal.terminalLock.withLock {
+            let top = terminal.displayBuffer.yDisp
+            guard let match = terminal.linkMatch(at: .screen(Position(col: col, row: row)), mode: .explicitAndImplicit) else { return nil }
+            return (match.text, match.rowRanges.map { ($0.row - top, $0.range) })
+        }
+    }
+
     /// Replaces the 24-bit colors a program asks for before the cells keep them (see `Terminal.trueColorMap`).
     public var trueColorMap: ((UInt8, UInt8, UInt8) -> (UInt8, UInt8, UInt8)?)? {
         get { terminal?.trueColorMap }
@@ -3835,6 +3859,20 @@ open class TerminalView: NSView, NSUserInterfaceValidations, TerminalDelegate {
         return hypot(point.x - pressPoint.x, point.y - pressPoint.y) >= threshold
     }
     
+    /// A drag without a selection: the first one, or one whose selection went when the program changed
+    /// the text under it. It goes on by what the press took: a double click by words, a triple one by rows.
+    private func startDragSelectionLocked(at position: Position) {
+        switch pointerPressSnapshot.clickCount {
+        case 2:
+            selection.selectWordOrExpression(at: position, in: terminal.displayBuffer)
+        case 3...:
+            selection.select(row: position.row)
+        default:
+            selection.setSoftStart(bufferPosition: position)
+            selection.startSelection()
+        }
+    }
+
     open override func mouseUp(with event: NSEvent) {
         defer {
             didSelectionDrag = false
@@ -3864,8 +3902,7 @@ open class TerminalView: NSView, NSUserInterfaceValidations, TerminalDelegate {
             if selection.active {
                 selection.dragExtend(bufferPosition: hit)
             } else if let pressGrid = pointerPressGrid {
-                selection.setSoftStart(bufferPosition: pressGrid)
-                selection.startSelection()
+                startDragSelectionLocked(at: pressGrid)
                 selection.dragExtend(bufferPosition: hit)
             }
             return (hit, true)
@@ -3938,8 +3975,7 @@ open class TerminalView: NSView, NSUserInterfaceValidations, TerminalDelegate {
             if selection.active {
                 selection.dragExtend(bufferPosition: Position(col: hit.col, row: hit.row))
             } else {
-                selection.setSoftStart(bufferPosition: pointerPressGrid ?? hit)
-                selection.startSelection()
+                startDragSelectionLocked(at: pointerPressGrid ?? hit)
                 selection.dragExtend(bufferPosition: hit)
             }
             return (hit, displayBuffer.yDisp, displayBuffer.rows, false)
